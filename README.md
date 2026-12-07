@@ -1,115 +1,501 @@
-# Brain Tumor MRI Classification
+# Brain MRI Tumor Classification Using Deep Learning
 
-This project uses transfer learning with a VGG16 image classification model to classify brain MRI images into four dataset classes. The main workflow is in [`VGG16.ipynb`](VGG16.ipynb). [`first_notebook.ipynb`](first_notebook.ipynb) is a small notebook environment check and is not part of the model pipeline.
+<p align="center">
+  <strong>A Deep Learning-Based Brain MRI Classification System Using Transfer Learning</strong>
+</p>
 
-## Dataset
+<p align="center">
+  <a href="https://mridetection.streamlit.app/">
+    <img src="https://img.shields.io/badge/Live%20Demo-Streamlit-red?style=for-the-badge&logo=streamlit" alt="Live Demo">
+  </a>
+  <img src="https://img.shields.io/badge/Python-3.x-blue?style=for-the-badge&logo=python" alt="Python">
+  <img src="https://img.shields.io/badge/TensorFlow-Keras-orange?style=for-the-badge&logo=tensorflow" alt="TensorFlow">
+  <img src="https://img.shields.io/badge/Deep%20Learning-CNN-green?style=for-the-badge" alt="Deep Learning">
+</p>
 
-The main notebook downloads the [Brain Tumor MRI Dataset](https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset) with `kagglehub`. It expects the downloaded dataset to contain `Training/` and `Testing/` directories, each with one subdirectory per class.
+---
 
-The notebook reads the class folder names from `Training/`. Its expected four classes are **glioma**, **meningioma**, **notumor**, and **pituitary**. The dataset and pretrained VGG16 weights are downloaded when needed, so the first run requires an internet connection.
+## 1. Introduction
 
-The saved model's output columns follow the training-time `os.listdir(train_dir)` order, which was recorded during evaluation as **meningioma, pituitary, notumor, glioma**. The web app uses that order. If you retrain with a different folder order, update `CLASS_NAMES` in `app.py` (or set the `CLASS_NAMES` environment variable) to match.
+This project focuses on developing a deep learning-based system that automatically classifies brain MRI images into four categories using Convolutional Neural Networks (CNNs) and Transfer Learning.
 
-## Setup
+The project explores and compares three pretrained architectures:
 
-Use Python in a Jupyter environment (for example, JupyterLab or the VS Code notebook extension). From the project directory, install the project and notebook dependencies:
+- **VGG16**
+- **ResNet50**
+- **InceptionV3**
 
-```bash
-python -m pip install -r requirements.txt kagglehub seaborn
-```
+VGG16 is used as the primary model for the prediction application. An interactive web application built with Streamlit allows users to upload MRI images and receive predictions with confidence scores and class-wise probabilities.
 
-`requirements.txt` includes TensorFlow, Jupyter, scikit-learn, NumPy, pandas, Matplotlib, and Pillow. TensorFlow availability depends on your Python version and platform; if installation fails, use a Python version supported by the TensorFlow release for your system.
+**Live Application:** https://mridetection.streamlit.app/
 
-## Run the model
+**GitHub Repository:** https://github.com/Nishanta04/MRI_Detection
 
-1. Open `VGG16.ipynb` and run its cells from top to bottom.
-2. The notebook downloads the dataset, loads and shuffles the training and test images, and displays sample training images.
-3. Images are resized to **128 × 128**, brightness and contrast are randomly adjusted, and pixel values are scaled to `[0, 1]`.
-4. A VGG16 model initialized with ImageNet weights is used as the feature extractor. The last three VGG16 layers are made trainable, followed by a dense classification head. Training uses a batch size of **20**, **5 epochs**, Adam, and sparse categorical cross-entropy.
-5. The trained model and training history are saved under `VGG16_model/`:
-   - `model.keras` — trained Keras model
-   - `metrics.csv` — per-epoch training loss and accuracy
-6. The evaluation cells load the saved model and report test-set classification metrics, show a confusion matrix, and plot one-vs-rest ROC curves with AUC values for all four classes.
+## 2. Project Objectives
 
-The model output columns follow the class order returned by `os.listdir(train_dir)`. Keep the dataset class folders unchanged when running the notebook so its label encoding stays aligned with the model outputs.
+- Develop an automated brain MRI classification system.
+- Classify MRI images into four categories.
+- Explore transfer learning using pretrained CNN architectures.
+- Compare VGG16, ResNet50, and InceptionV3.
+- Apply fine-tuning to improve feature extraction.
+- Evaluate performance using classification metrics.
+- Visualize results using confusion matrices, ROC curves, and training graphs.
+- Build an interactive application for image prediction.
 
-## Run the web app
+## 3. Classification Categories
 
-The Flask app serves a drag-and-drop front end and loads `VGG16_model/model.keras` at startup.
+The model performs four-class classification.
 
-```bash
-python -m pip install -r requirements.txt
-python app.py
-```
+| Class | Description |
+|---|---|
+| Glioma | MRI images containing a glioma tumor |
+| Meningioma | MRI images containing a meningioma tumor |
+| Pituitary | MRI images containing a pituitary tumor |
+| No Tumor | MRI images without a detected tumor |
 
-Open <http://127.0.0.1:5000>, upload a brain MRI image, and click **Analyze scan**. The page shows the predicted class, confidence, and the softmax probability for every class.
+The model produces probabilities for all four classes and selects the class with the highest predicted probability.
 
-Configuration:
+## 4. Dataset
 
-- `MODEL_PATH` — path to a different `.keras` model.
-- `CLASS_NAMES` — comma-separated class names in the model's output order (default `meningioma,pituitary,notumor,glioma`).
-- `HOST` / `PORT` — server bind address and port (defaults `127.0.0.1:5000`).
-- `FLASK_DEBUG=1` — enable the Flask debug reloader.
-
-Endpoints:
-
-- `GET /` — upload interface.
-- `POST /predict` — multipart form field `image`; returns JSON with the prediction and class probabilities.
-- `GET /health` — liveness check.
-
-Uploads are processed in memory and are not written to disk. The app accepts JPG, PNG, WEBP, BMP, and TIFF files up to 8 MB, and preprocesses them the same way as the notebook: EXIF orientation correction, RGB conversion, 128 × 128 nearest-neighbour resize, and scaling to `[0, 1]`.
-
-## Deploy
-
-The app is ready for a free Docker deployment on Hugging Face Spaces. See
-[`DEPLOYMENT.md`](DEPLOYMENT.md) for the one-command deployment script, manual
-Git steps, and free-tier notes.
-
-```bash
-python -m pip install -U huggingface_hub
-export HF_TOKEN=hf_your_write_token
-python deploy_to_hf.py your-username/brain-mri-classifier
-```
-
-## Evaluation notes
-
-Training images are augmented with random brightness and contrast adjustments inside `open_images()`. The test set is **not** augmented: the evaluation cells use `load_test_images()`, which only resizes and scales pixels to `[0, 1]`. This keeps the reported metrics reproducible across runs.
-
-The ROC plot uses each class as positive against the other three classes (one-vs-rest). Each legend entry includes that class's AUC, and the macro-average AUC is printed below the plot.
-
-Current results for the saved 5-epoch model on the 1,600-image test set:
-
-| Metric | Value |
-| --- | --- |
-| Test accuracy | 0.9100 |
-| Macro-average AUC | 0.9771 |
-| Best classes | notumor (recall 1.00), pituitary (0.97) |
-| Weakest class | glioma (recall 0.72, mostly predicted as meningioma) |
-
-## Repository files
+The project uses the **Brain Tumor MRI Dataset** available through Kaggle.
 
 ```text
-.
-├── app.py             # Flask backend and model inference
-├── templates/
-│   └── index.html     # Upload and results interface
-├── static/
-│   ├── css/style.css  # Front-end styling
-│   └── js/app.js      # Upload, preview, and prediction logic
-├── Dockerfile         # Deployment image (Hugging Face Spaces)
-├── requirements-deploy.txt # Runtime-only deployment dependencies
-├── space_README.md    # Hugging Face Space metadata and description
-├── deploy_to_hf.py    # One-command Space deployment script
-├── DEPLOYMENT.md      # Deployment guide and troubleshooting
+Dataset/
+│
+├── Training/
+│   ├── glioma/
+│   ├── meningioma/
+│   ├── notumor/
+│   └── pituitary/
+│
+└── Testing/
+    ├── glioma/
+    ├── meningioma/
+    ├── notumor/
+    └── pituitary/
+```
+
+The dataset is downloaded through `kagglehub` in the training notebook.
+
+## 5. Image Preprocessing
+
+The following preprocessing operations are applied:
+
+- **Image resizing:** All images are resized to 128 × 128 pixels.
+- **Normalization:** Pixel values are scaled from 0–255 to 0–1.
+- **Data augmentation:** Random brightness and contrast adjustments are applied to training images.
+- **RGB conversion:** Images are converted into RGB format for compatibility with pretrained CNN architectures.
+
+Testing images are not augmented so that evaluation is performed on the original test data.
+
+## 6. Deep Learning Architectures
+
+The project explores three pretrained CNN architectures.
+
+### VGG16
+
+VGG16 is a convolutional neural network developed by the Visual Geometry Group at Oxford. It consists of 16 weight-bearing layers:
+
+- 13 convolutional layers
+- 3 fully connected layers
+
+**Implementation:**
+
+- Initialized with ImageNet pretrained weights.
+- Original classification head excluded using `include_top=False`.
+- Most pretrained layers are frozen.
+- Last three base layers are made trainable for fine-tuning.
+- A custom classification head is added for four-class classification.
+
+**Custom Classification Head:**
+
+```text
+VGG16 Convolutional Base
+          |
+        Flatten
+          |
+    Dropout (0.3)
+          |
+   Dense (128, ReLU)
+          |
+    Dropout (0.2)
+          |
+   Dense (4, Softmax)
+```
+
+### ResNet50
+
+ResNet50 is a 50-layer CNN architecture that uses residual connections. These shortcut connections help address the vanishing gradient problem and make deeper networks easier to train.
+
+### InceptionV3
+
+InceptionV3 uses Inception modules that perform different convolution operations in parallel. This allows the network to extract features at multiple spatial scales.
+
+### Architecture Comparison
+
+| Architecture | Main Concept |
+|---|---|
+| VGG16 | Sequential convolutional layers |
+| ResNet50 | Residual connections |
+| InceptionV3 | Parallel multi-scale feature extraction |
+
+VGG16 is used as the primary model for the deployed application.
+
+## 7. Transfer Learning and Fine-Tuning
+
+Transfer learning uses knowledge learned by a model on a large dataset and applies it to a different task.
+
+In this project, VGG16 uses ImageNet pretrained weights.
+
+**Feature Extraction:** Most pretrained VGG16 layers are frozen, retaining their learned weights.
+
+**Fine-Tuning:** The last three layers of the VGG16 base are made trainable so they can adapt their learned features to brain MRI images.
+
+```text
+ImageNet Pretrained VGG16
+          |
+     Frozen Layers
+          |
+  Trainable Last 3 Layers
+          |
+    Custom Classifier
+          |
+     Softmax Output
+          |
+     Four MRI Classes
+```
+
+## 8. Model Training Configuration
+
+The primary VGG16 model uses the following configuration:
+
+| Parameter | Value |
+|---|---|
+| Architecture | VGG16 |
+| Input Image Size | 128 × 128 |
+| Pretrained Weights | ImageNet |
+| Trainable Base Layers | Last 3 layers |
+| Dense Layer | 128 neurons |
+| Hidden Activation | ReLU |
+| Output Layer | 4 neurons |
+| Output Activation | Softmax |
+| Dropout | 0.3 and 0.2 |
+| Optimizer | Adam |
+| Loss Function | Sparse Categorical Crossentropy |
+| Batch Size | 20 |
+| Epochs | 5 |
+
+## 9. Model Evaluation
+
+The model is evaluated using the testing dataset and multiple classification metrics.
+
+- **Accuracy:** Proportion of correctly classified images.
+- **Precision:** How many predicted positive samples are actually positive.
+- **Recall:** How many actual positive samples are correctly identified.
+- **F1-score:** Harmonic mean of precision and recall.
+- **Confusion Matrix:** Shows correct and incorrect predictions for each class.
+- **ROC-AUC:** Measures the model's ability to distinguish between classes at different thresholds.
+
+For four-class classification, a One-vs-Rest approach is used to calculate class-wise ROC-AUC. Macro-Average AUC summarizes performance across all four classes.
+
+## 10. VGG16 Evaluation Results
+
+The currently evaluated VGG16 model achieved the following results:
+
+| Evaluation Metric | Result |
+|---|---:|
+| Test Accuracy | 91.00% |
+| Macro-Average ROC-AUC | 97.71% |
+| Test Images | 1,600 |
+| Epochs | 5 |
+
+### Class-wise Observations
+
+- **No Tumor:** Recall of 1.00.
+- **Pituitary:** Recall of 0.97.
+- **Glioma:** Recall of 0.72 and was frequently confused with meningioma.
+
+*Note: These results correspond to the currently evaluated saved VGG16 model and may change if the model is retrained.*
+
+## 11. Model Visualization
+
+The evaluation notebook includes:
+
+- Training and validation accuracy graphs.
+- Training and validation loss graphs.
+- Confusion matrix.
+- Classification report.
+- Class-wise ROC curves.
+- AUC values for individual classes.
+- Macro-average AUC.
+
+These visualizations help analyze model learning and identify classification errors.
+
+## 12. Interactive Web Application
+
+An interactive web application has been developed using **Streamlit**.
+
+The application allows users to upload a brain MRI image and obtain predictions from the trained VGG16 model.
+
+### Website Preview
+
+![NeuroScan Website Screenshot](assets/neuroscan-screenshot.png)
+
+### Application Features
+
+- MRI image upload with drag-and-drop support.
+- Image preview.
+- Automated image preprocessing.
+- Brain tumor classification.
+- Predicted class display.
+- Prediction confidence score.
+- Probability distribution across all four classes.
+- Dark and light theme interface.
+
+### Prediction Workflow
+
+```text
+       User Uploads MRI Image
+                 |
+                 v
+        Image Validation
+                 |
+                 v
+        Image Preprocessing
+                 |
+                 v
+          VGG16 Model
+                 |
+                 v
+        Model Prediction
+                 |
+                 v
+       Softmax Probabilities
+                 |
+                 v
+      Predicted Tumor Category
+                 |
+                 v
+       Results on Streamlit UI
+```
+
+### Application Technologies
+
+- Streamlit for application execution.
+- TensorFlow/Keras for model inference.
+- Pillow for image processing.
+- NumPy for numerical operations.
+- Hugging Face Hub for model hosting.
+- HTML, CSS, and JavaScript for the frontend interface.
+
+## 13. Model Hosting and Deployment
+
+The trained VGG16 model is hosted separately on Hugging Face to avoid storing the large model file directly in the GitHub repository.
+
+**Hugging Face Model Repository:**
+
+https://huggingface.co/Nishanta04/brain-tumor-model
+
+The Streamlit application downloads the trained model using `huggingface_hub`.
+
+```python
+HF_REPO_ID = "Nishanta04/brain-tumor-model"
+HF_MODEL_FILENAME = "model.keras"
+```
+
+The application supports loading the model from Hugging Face or from a locally configured model path.
+
+## 14. Repository Structure
+
+```text
+MRI_Detection/
+│
+├── .devcontainer/
+│
+├── .streamlit/
+│
+├── assets/
+│   └── neuroscan-screenshot.png
+│
 ├── VGG16_model/
-│   ├── model.keras    # Trained model (gitignored)
-│   └── metrics.csv    # Per-epoch training metrics
-├── VGG16.ipynb        # Dataset loading, training, and evaluation workflow
-├── first_notebook.ipynb # Minimal notebook environment check
-├── requirements.txt   # Python and Jupyter dependencies
+│   ├── model.keras
+│   └── metrics.csv
+│
+├── frontend/
+│   ├── index.html
+│   ├── style.css
+│   └── script.js
+│
+├── InceptionV3.ipynb
+├── ResNet50.ipynb
+├── VGG16.ipynb
+│
+├── app.py
+├── streamlit_app.py
+├── download_model.py
+├── requirements.txt
+├── .gitignore
+├── .python-version
 └── README.md
 ```
 
-## Intended use
+### Important Files
 
-This is an educational machine learning project. Its predictions are not a medical diagnosis and should not be used to guide clinical decisions.
+| File | Description |
+|---|---|
+| `VGG16.ipynb` | Main VGG16 training and evaluation notebook |
+| `ResNet50.ipynb` | ResNet50 experimental notebook |
+| `InceptionV3.ipynb` | InceptionV3 experimental notebook |
+| `streamlit_app.py` | Main Streamlit application and inference logic |
+| `app.py` | Earlier Flask application implementation |
+| `frontend/` | HTML, CSS, and JavaScript frontend |
+| `VGG16_model/` | Local model artifacts and training metrics |
+| `download_model.py` | Downloads the trained model from Hugging Face |
+| `requirements.txt` | Python dependencies |
+
+## 15. Installation and Setup
+
+### Prerequisites
+
+- Python version supported by the installed TensorFlow release.
+- Git.
+- pip.
+- Internet connection for downloading the pretrained model.
+
+### Step 1: Clone the Repository
+
+```bash
+git clone https://github.com/Nishanta04/MRI_Detection.git
+```
+
+### Step 2: Navigate to the Project
+
+```bash
+cd MRI_Detection
+```
+
+### Step 3: Create a Virtual Environment
+
+```bash
+python -m venv .venv
+```
+
+Activate the environment.
+
+**Linux/macOS:**
+
+```bash
+source .venv/bin/activate
+```
+
+**Windows:**
+
+```bash
+.venv\Scripts\activate
+```
+
+### Step 4: Install Dependencies
+
+```bash
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+### Step 5: Run the Streamlit Application
+
+```bash
+streamlit run streamlit_app.py
+```
+
+The application will be available at:
+
+```text
+http://localhost:8501
+```
+
+The application downloads the trained model from Hugging Face automatically when needed.
+
+## 16. Training the Model
+
+To reproduce the training process:
+
+1. Clone the repository.
+2. Install the notebook dependencies, including `kagglehub` and `seaborn`.
+3. Open `VGG16.ipynb` in Jupyter Notebook or VS Code.
+4. Run the notebook cells sequentially.
+5. Allow the dataset and pretrained weights to download.
+6. Execute the preprocessing and model training steps.
+7. Evaluate the trained model using the testing dataset.
+
+The trained model and metrics are saved under the `VGG16_model/` directory.
+
+The class order used during training must be preserved when configuring the deployed application.
+
+## 17. Technologies Used
+
+| Technology | Purpose |
+|---|---|
+| Python | Core programming language |
+| TensorFlow | Deep learning framework |
+| Keras | Model development and training |
+| NumPy | Numerical computation |
+| Pandas | Data handling |
+| Matplotlib | Visualization |
+| Seaborn | Statistical visualization |
+| Scikit-learn | Model evaluation metrics |
+| Pillow | Image processing |
+| Jupyter Notebook | Experimentation and training |
+| Streamlit | Interactive web application |
+| Hugging Face Hub | Model hosting |
+
+## 18. Future Improvements
+
+- Experimenting with additional architectures such as EfficientNet and DenseNet.
+- Hyperparameter optimization.
+- Improving performance on classes with lower recall.
+- Adding Grad-CAM visualizations for model interpretability.
+- Introducing more extensive data augmentation.
+- Evaluating the model on external MRI datasets.
+- Optimizing model inference time.
+- Exploring model quantization and lightweight deployment.
+
+## 19. Limitations
+
+- Model performance depends on the quality and distribution of the training dataset.
+- The model may not generalize equally well to MRI scans from different hospitals or imaging systems.
+- Some tumor categories may be more difficult to distinguish than others.
+- Predictions are based on learned image patterns and do not provide clinical reasoning.
+- Further validation on independent datasets is required before any clinical application could be considered.
+
+## 20. Medical Disclaimer
+
+**This project is developed strictly for educational and research purposes.**
+
+The model is not a clinically validated medical diagnostic system and must not be used to diagnose brain tumors, make treatment decisions, or replace professional medical advice.
+
+Always consult qualified healthcare professionals for medical diagnosis and treatment.
+
+## 21. Acknowledgements
+
+- Kaggle for providing access to the Brain Tumor MRI Dataset.
+- TensorFlow and Keras for deep learning tools and pretrained architectures.
+- The developers of VGG16, ResNet50, and InceptionV3.
+- Hugging Face for model hosting.
+- Streamlit for application development and deployment.
+
+## 22. Author
+
+**Nishanta Makkar**
+
+M.E. Artificial Intelligence  
+Thapar Institute of Engineering and Technology, Patiala
+
+- GitHub: https://github.com/Nishanta04
+- Project: https://github.com/Nishanta04/MRI_Detection
+
+---
+
+<p align="center">
+  <strong>Brain MRI Tumor Classification Using Deep Learning</strong><br>
+  Built with Python, TensorFlow, Keras and Streamlit.
+</p>
