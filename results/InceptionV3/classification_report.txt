@@ -1,0 +1,12 @@
+Architecture: InceptionV3
+
+              precision    recall  f1-score   support
+
+  meningioma     0.6553    0.4325    0.5211       400
+   pituitary     0.6564    0.9075    0.7618       400
+     notumor     0.8750    0.9100    0.8922       400
+      glioma     0.7084    0.6500    0.6780       400
+
+    accuracy                         0.7250      1600
+   macro avg     0.7238    0.7250    0.7133      1600
+weighted avg     0.7238    0.7250    0.7133      1600

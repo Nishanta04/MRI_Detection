@@ -33,4 +33,10 @@ smoke_runs/
 model_download/
 .hallmark/
 
+# Training artifacts for InceptionV3 and ResNet50
+results/InceptionV3/metrics.csv
+results/InceptionV3/model.keras
+results/ResNet50/[Mm]etrics.csv
+results/ResNet50/model.keras
+
 

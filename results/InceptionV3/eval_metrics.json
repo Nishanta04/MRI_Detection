@@ -1,0 +1,102 @@
+{
+  "architecture": "InceptionV3",
+  "smoke_run": true,
+  "class_order": [
+    "meningioma",
+    "pituitary",
+    "notumor",
+    "glioma"
+  ],
+  "image_size": 128,
+  "test_accuracy": 0.725,
+  "per_class": {
+    "meningioma": {
+      "precision": 0.6553030303030303,
+      "recall": 0.4325,
+      "f1": 0.5210843373493976,
+      "support": 400
+    },
+    "pituitary": {
+      "precision": 0.6564195298372514,
+      "recall": 0.9075,
+      "f1": 0.7618048268625394,
+      "support": 400
+    },
+    "notumor": {
+      "precision": 0.875,
+      "recall": 0.91,
+      "f1": 0.8921568627450981,
+      "support": 400
+    },
+    "glioma": {
+      "precision": 0.7084468664850136,
+      "recall": 0.65,
+      "f1": 0.6779661016949152,
+      "support": 400
+    }
+  },
+  "macro": {
+    "precision": 0.7237923566563238,
+    "recall": 0.725,
+    "f1": 0.7132530321629875
+  },
+  "weighted": {
+    "precision": 0.7237923566563238,
+    "recall": 0.725,
+    "f1": 0.7132530321629875
+  },
+  "auc": {
+    "per_class": {
+      "meningioma": 0.8159854166666667,
+      "pituitary": 0.9480374999999999,
+      "notumor": 0.9809833333333334,
+      "glioma": 0.8672312499999999
+    },
+    "macro": 0.903059375
+  },
+  "confusion_matrix": [
+    [
+      173,
+      123,
+      27,
+      77
+    ],
+    [
+      24,
+      363,
+      1,
+      12
+    ],
+    [
+      12,
+      6,
+      364,
+      18
+    ],
+    [
+      55,
+      61,
+      24,
+      260
+    ]
+  ],
+  "params": {
+    "total": 22328356,
+    "trainable": 11060484
+  },
+  "unfrozen_backbone_layers_stage2": 43,
+  "training_time_seconds": {
+    "stage1": 54.3,
+    "stage2": 202.3
+  },
+  "inference_time_seconds_full_test": 122.991,
+  "inference_ms_per_image": 76.87,
+  "epochs": {
+    "stage1": 2,
+    "stage2": 2,
+    "ran": [
+      2,
+      2
+    ]
+  }
+}
