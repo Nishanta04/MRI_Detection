@@ -239,7 +239,7 @@ The application allows users to upload a brain MRI image and obtain predictions 
 
 ### Website Preview
 
-![NeuroScan Website Screenshot](assets/neuroscan-screenshot.png)
+![NeuroScan Website Screenshot](assets/neuroscan.png)
 
 ### Application Features
 
