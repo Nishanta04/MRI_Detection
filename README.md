@@ -27,6 +27,8 @@ The project explores and compares three pretrained architectures:
 
 VGG16 is used as the primary model for the prediction application. An interactive web application built with Streamlit allows users to upload MRI images and receive predictions with confidence scores and class-wise probabilities.
 
+![NeuroScan Website Screenshot](assets/neuroscan.png)
+
 **Live Application:** https://mridetection.streamlit.app/
 
 **GitHub Repository:** https://github.com/Nishanta04/MRI_Detection
@@ -236,10 +238,6 @@ These visualizations help analyze model learning and identify classification err
 An interactive web application has been developed using **Streamlit**.
 
 The application allows users to upload a brain MRI image and obtain predictions from the trained VGG16 model.
-
-### Website Preview
-
-![NeuroScan Website Screenshot](assets/neuroscan.png)
 
 ### Application Features
 
